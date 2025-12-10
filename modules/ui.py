@@ -60,6 +60,14 @@ MAPPER_PREVIEW_MAX_WIDTH = 100
 DEFAULT_BUTTON_WIDTH = 200
 DEFAULT_BUTTON_HEIGHT = 40
 
+# UI palette
+PRIMARY_COLOR = "#2563eb"
+PRIMARY_HOVER = "#1d4ed8"
+SURFACE_BG = ("#f8fafc", "#0b1220")
+CARD_BG = ("#ffffff", "#111827")
+CARD_BORDER = ("#e5e7eb", "#1f2937")
+MUTED_TEXT = ("#475569", "#94a3b8")
+
 RECENT_DIRECTORY_SOURCE = None
 RECENT_DIRECTORY_TARGET = None
 RECENT_DIRECTORY_OUTPUT = None
@@ -148,46 +156,83 @@ def create_root(start: Callable[[], None], destroy: Callable[[], None]) -> ctk.C
     root.title(
         f"{modules.metadata.name} {modules.metadata.version} {modules.metadata.edition}"
     )
-    root.configure()
+    root.configure(fg_color=SURFACE_BG)
     root.protocol("WM_DELETE_WINDOW", lambda: destroy())
 
-    # Create main container with padding
-    main_frame = ctk.CTkFrame(root)
-    main_frame.pack(fill="both", expand=True, padx=20, pady=20)
+    # Scrollable body to keep controls accessible
+    shell = ctk.CTkFrame(root, fg_color="transparent")
+    shell.pack(fill="both", expand=True, padx=20, pady=16)
 
-    # Header section
-    header_frame = ctk.CTkFrame(main_frame, fg_color="transparent")
-    header_frame.pack(fill="x", pady=(0, 20))
+    body = ctk.CTkScrollableFrame(
+        shell,
+        fg_color="transparent",
+        scrollbar_button_color=CARD_BORDER,
+        scrollbar_button_hover_color=PRIMARY_COLOR,
+    )
+    body.pack(fill="both", expand=True)
+
+    # Hero header card
+    hero_frame = ctk.CTkFrame(
+        body,
+        fg_color=CARD_BG,
+        corner_radius=14,
+        border_width=1,
+        border_color=CARD_BORDER,
+    )
+    hero_frame.pack(fill="x", pady=(0, 16))
+
+    header_row = ctk.CTkFrame(hero_frame, fg_color="transparent")
+    header_row.pack(fill="x", padx=18, pady=16)
 
     title_label = ctk.CTkLabel(
-        header_frame,
+        header_row,
         text="FaceForge",
-        font=ctk.CTkFont(size=24, weight="bold")
+        font=ctk.CTkFont(size=26, weight="bold"),
     )
-    title_label.pack(pady=(0, 5))
+    title_label.pack(side="left")
+
+    version_badge = ctk.CTkLabel(
+        header_row,
+        text=f"v{modules.metadata.version} · {modules.metadata.edition}",
+        fg_color=PRIMARY_COLOR,
+        text_color="white",
+        corner_radius=100,
+        padx=12,
+        pady=6,
+        font=ctk.CTkFont(size=12, weight="bold"),
+    )
+    version_badge.pack(side="right")
 
     subtitle_label = ctk.CTkLabel(
-        header_frame,
-        text="AI-Powered Face Swapping",
-        font=ctk.CTkFont(size=12),
-        text_color=["#6b7280", "#9ca3af"]
+        hero_frame,
+        text="AI-powered face swapping and enhancement in one modern desk app",
+        font=ctk.CTkFont(size=14),
+        text_color=MUTED_TEXT,
     )
-    subtitle_label.pack()
+    subtitle_label.pack(fill="x", padx=18, pady=(0, 16))
 
-    # Face selection section
-    face_section = ctk.CTkFrame(main_frame)
-    face_section.pack(fill="x", pady=(0, 20))
+    # Face selection + live camera row
+    top_row = ctk.CTkFrame(body, fg_color="transparent")
+    top_row.pack(fill="x", pady=(0, 16))
+
+    face_section = ctk.CTkFrame(
+        top_row,
+        fg_color=CARD_BG,
+        corner_radius=14,
+        border_width=1,
+        border_color=CARD_BORDER,
+    )
+    face_section.pack(side="left", fill="both", expand=True, padx=(0, 8))
 
     face_title = ctk.CTkLabel(
         face_section,
         text="Face Selection",
-        font=ctk.CTkFont(size=16, weight="bold")
+        font=ctk.CTkFont(size=17, weight="bold")
     )
-    face_title.pack(pady=(15, 10))
+    face_title.pack(pady=(16, 8))
 
-    # Face preview area
     preview_frame = ctk.CTkFrame(face_section, fg_color="transparent")
-    preview_frame.pack(fill="x", padx=20, pady=(0, 15))
+    preview_frame.pack(fill="x", padx=18, pady=(0, 14))
 
     source_label = ctk.CTkLabel(preview_frame, text=None)
     source_label.pack(side="left", padx=(0, 10), expand=True)
@@ -195,16 +240,17 @@ def create_root(start: Callable[[], None], destroy: Callable[[], None]) -> ctk.C
     target_label = ctk.CTkLabel(preview_frame, text=None)
     target_label.pack(side="right", padx=(10, 0), expand=True)
 
-    # Face selection buttons
     button_frame = ctk.CTkFrame(face_section, fg_color="transparent")
-    button_frame.pack(fill="x", padx=20, pady=(0, 15))
+    button_frame.pack(fill="x", padx=18, pady=(0, 16))
 
     select_face_button = ctk.CTkButton(
         button_frame,
-        text="Select Source Face",
+        text="Select Source",
         cursor="hand2",
         command=lambda: select_source_path(),
-        height=45
+        height=46,
+        fg_color=PRIMARY_COLOR,
+        hover_color=PRIMARY_HOVER,
     )
     select_face_button.pack(side="left", padx=(0, 10), expand=True)
 
@@ -213,8 +259,10 @@ def create_root(start: Callable[[], None], destroy: Callable[[], None]) -> ctk.C
         text="↔",
         cursor="hand2",
         command=lambda: swap_faces_paths(),
-        width=50,
-        height=45
+        width=54,
+        height=46,
+        fg_color=CARD_BORDER,
+        hover_color=MUTED_TEXT,
     )
     swap_faces_button.pack(side="left", padx=(0, 10))
 
@@ -223,24 +271,97 @@ def create_root(start: Callable[[], None], destroy: Callable[[], None]) -> ctk.C
         text="Select Target",
         cursor="hand2",
         command=lambda: select_target_path(),
-        height=45
+        height=46,
+        fg_color=PRIMARY_COLOR,
+        hover_color=PRIMARY_HOVER,
     )
     select_target_button.pack(side="left", expand=True)
 
+    # Live camera card placed beside selection for easy access
+    camera_section = ctk.CTkFrame(
+        top_row,
+        fg_color=CARD_BG,
+        corner_radius=14,
+        border_width=1,
+        border_color=CARD_BORDER,
+    )
+    camera_section.pack(side="right", fill="y", padx=(8, 0))
+
+    camera_title = ctk.CTkLabel(
+        camera_section,
+        text="Live Camera",
+        font=ctk.CTkFont(size=17, weight="bold")
+    )
+    camera_title.pack(pady=(16, 10))
+
+    camera_container = ctk.CTkFrame(camera_section, fg_color="transparent")
+    camera_container.pack(fill="both", padx=18, pady=(0, 12))
+
+    camera_label = ctk.CTkLabel(camera_container, text="Camera:")
+    camera_label.pack(anchor="w", pady=(0, 8))
+
+    available_cameras = get_available_cameras()
+    camera_indices, camera_names = available_cameras
+
+    if not camera_names or camera_names[0] == "No cameras found":
+        camera_variable = ctk.StringVar(value="No cameras found")
+        camera_optionmenu = ctk.CTkOptionMenu(
+            camera_container,
+            variable=camera_variable,
+            values=["No cameras found"],
+            state="disabled",
+        )
+    else:
+        camera_variable = ctk.StringVar(value=camera_names[0])
+        camera_optionmenu = ctk.CTkOptionMenu(
+            camera_container, variable=camera_variable, values=camera_names
+        )
+
+    camera_optionmenu.pack(fill="x")
+
+    live_button = ctk.CTkButton(
+        camera_container,
+        text="Start Live",
+        cursor="hand2",
+        command=lambda: webcam_preview(
+            root,
+            (
+                camera_indices[camera_names.index(camera_variable.get())]
+                if camera_names and camera_names[0] != "No cameras found"
+                else None
+            ),
+        ),
+        state=(
+            "normal"
+            if camera_names and camera_names[0] != "No cameras found"
+            else "disabled"
+        ),
+        height=40,
+        fg_color=PRIMARY_COLOR,
+        hover_color=PRIMARY_HOVER,
+    )
+    live_button.pack(fill="x", pady=(12, 6))
+
     # Options section
-    options_section = ctk.CTkFrame(main_frame)
-    options_section.pack(fill="x", pady=(0, 20))
+    options_section = ctk.CTkFrame(
+        body,
+        fg_color=CARD_BG,
+        corner_radius=14,
+        border_width=1,
+        border_color=CARD_BORDER,
+    )
+    options_section.pack(fill="x", pady=(0, 16))
 
     options_title = ctk.CTkLabel(
         options_section,
         text="Processing Options",
-        font=ctk.CTkFont(size=16, weight="bold")
+        font=ctk.CTkFont(size=17, weight="bold")
     )
-    options_title.pack(pady=(15, 10))
+    options_title.pack(pady=(16, 10))
 
     # Create two columns for options
     options_container = ctk.CTkFrame(options_section, fg_color="transparent")
-    options_container.pack(fill="x", padx=20, pady=(0, 15))
+    options_container.pack(fill="x", padx=18, pady=(0, 14))
 
     left_column = ctk.CTkFrame(options_container, fg_color="transparent")
     left_column.pack(side="left", fill="x", expand=True, padx=(0, 10))
@@ -378,26 +499,34 @@ def create_root(start: Callable[[], None], destroy: Callable[[], None]) -> ctk.C
     show_fps_switch.pack(anchor="w", pady=2)
 
     # Control buttons section
-    control_section = ctk.CTkFrame(main_frame)
-    control_section.pack(fill="x", pady=(0, 20))
+    control_section = ctk.CTkFrame(
+        body,
+        fg_color=CARD_BG,
+        corner_radius=14,
+        border_width=1,
+        border_color=CARD_BORDER,
+    )
+    control_section.pack(fill="x", pady=(0, 16))
 
     control_title = ctk.CTkLabel(
         control_section,
         text="Controls",
-        font=ctk.CTkFont(size=16, weight="bold")
+        font=ctk.CTkFont(size=17, weight="bold")
     )
-    control_title.pack(pady=(15, 10))
+    control_title.pack(pady=(16, 10))
 
     button_container = ctk.CTkFrame(control_section, fg_color="transparent")
-    button_container.pack(fill="x", padx=20, pady=(0, 15))
+    button_container.pack(fill="x", padx=18, pady=(0, 16))
 
     start_button = ctk.CTkButton(
         button_container,
         text="Start Processing",
         cursor="hand2",
         command=lambda: analyze_target(start, root),
-        height=45,
-        font=ctk.CTkFont(size=14, weight="bold")
+        height=48,
+        font=ctk.CTkFont(size=14, weight="bold"),
+        fg_color=PRIMARY_COLOR,
+        hover_color=PRIMARY_HOVER,
     )
     start_button.pack(side="left", padx=(0, 10), expand=True)
 
@@ -406,9 +535,10 @@ def create_root(start: Callable[[], None], destroy: Callable[[], None]) -> ctk.C
         text="Stop",
         cursor="hand2",
         command=lambda: destroy(),
-        height=45,
+        height=48,
         fg_color=["#dc2626", "#dc2626"],
-        hover_color=["#b91c1c", "#b91c1c"]
+        hover_color=["#b91c1c", "#b91c1c"],
+        font=ctk.CTkFont(size=14, weight="bold"),
     )
     stop_button.pack(side="left", padx=(0, 10), expand=True)
 
@@ -417,80 +547,32 @@ def create_root(start: Callable[[], None], destroy: Callable[[], None]) -> ctk.C
         text="Preview",
         cursor="hand2",
         command=lambda: toggle_preview(),
-        height=45
+        height=48,
+        fg_color=CARD_BORDER,
+        hover_color=MUTED_TEXT,
+        font=ctk.CTkFont(size=14, weight="bold"),
     )
     preview_button.pack(side="left", expand=True)
 
-    # Camera section
-    camera_section = ctk.CTkFrame(main_frame)
-    camera_section.pack(fill="x", pady=(0, 20))
-
-    camera_title = ctk.CTkLabel(
-        camera_section,
-        text="Live Camera",
-        font=ctk.CTkFont(size=16, weight="bold")
-    )
-    camera_title.pack(pady=(15, 10))
-
-    camera_container = ctk.CTkFrame(camera_section, fg_color="transparent")
-    camera_container.pack(fill="x", padx=20, pady=(0, 15))
-
-    camera_label = ctk.CTkLabel(camera_container, text="Camera:")
-    camera_label.pack(side="left", padx=(0, 10))
-
-    available_cameras = get_available_cameras()
-    camera_indices, camera_names = available_cameras
-
-    if not camera_names or camera_names[0] == "No cameras found":
-        camera_variable = ctk.StringVar(value="No cameras found")
-        camera_optionmenu = ctk.CTkOptionMenu(
-            camera_container,
-            variable=camera_variable,
-            values=["No cameras found"],
-            state="disabled",
-        )
-    else:
-        camera_variable = ctk.StringVar(value=camera_names[0])
-        camera_optionmenu = ctk.CTkOptionMenu(
-            camera_container, variable=camera_variable, values=camera_names
-        )
-
-    camera_optionmenu.pack(side="left", padx=(0, 10), fill="x", expand=True)
-
-    live_button = ctk.CTkButton(
-        camera_container,
-        text="Start Live",
-        cursor="hand2",
-        command=lambda: webcam_preview(
-            root,
-            (
-                camera_indices[camera_names.index(camera_variable.get())]
-                if camera_names and camera_names[0] != "No cameras found"
-                else None
-            ),
-        ),
-        state=(
-            "normal"
-            if camera_names and camera_names[0] != "No cameras found"
-            else "disabled"
-        ),
-        height=35
-    )
-    live_button.pack(side="right")
-
     # Status and footer section
-    footer_section = ctk.CTkFrame(main_frame, fg_color="transparent")
-    footer_section.pack(fill="x")
+    footer_section = ctk.CTkFrame(body, fg_color="transparent")
+    footer_section.pack(fill="x", pady=(4, 10))
 
-    status_label = ctk.CTkLabel(footer_section, text=None, justify="center")
-    status_label.pack(pady=(10, 5))
+    status_label = ctk.CTkLabel(
+        footer_section,
+        text=None,
+        justify="center",
+        text_color=MUTED_TEXT,
+    )
+    status_label.pack(pady=(8, 4))
 
     donate_label = ctk.CTkLabel(
         footer_section,
         text="FaceForge",
         justify="center",
         cursor="hand2",
-        font=ctk.CTkFont(size=12)
+        font=ctk.CTkFont(size=12),
+        text_color=MUTED_TEXT,
     )
     donate_label.pack(pady=(0, 10))
     donate_label.configure(
